@@ -30,7 +30,7 @@ pub(super) fn parse_agent_event_line(line: &str) -> Result<Option<AgentEventPayl
     if raw.kind != "fishing.radiant_catch" {
         return Err(format!("unsupported client event kind: {}", raw.kind));
     }
-    if !matches!(raw.data.mode.as_str(), "coastal" | "inland_lake") {
+    if !matches!(raw.data.mode.as_str(), "coastal" | "inland_lake" | "bug_patrol") {
         return Err(format!("unsupported radiant-catch mode: {}", raw.data.mode));
     }
     if raw.event_id.is_empty()

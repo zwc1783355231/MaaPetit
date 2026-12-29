@@ -28,10 +28,11 @@ export function RadiantCatchAurora() {
         return;
       }
       const { delivery } = useAppStore.getState().externalNotification;
-      const place = t(data.mode === 'inland_lake' ? 'radiantCatch.pond' : 'radiantCatch.coast');
-      const cast = data.cast_index == null ? '' : t('radiantCatch.cast', { n: data.cast_index });
+      const insect = data.mode === 'bug_patrol';
+      const place = insect ? t('stats.harvest.sessions.patrol') : t(data.mode === 'inland_lake' ? 'radiantCatch.pond' : 'radiantCatch.coast');
+      const cast = data.cast_index == null ? '' : t(insect ? 'stats.harvest.sessions.swings' : 'radiantCatch.cast', { n: data.cast_index });
       const name = data.fish_name?.trim();
-      const title = name ? `${t('stats.fishing.radiant.badge')} · ${name}` : t('radiantCatch.fallbackFish');
+      const title = name ? `${t('stats.fishing.radiant.badge')} · ${name}` : t(insect ? 'stats.harvest.sessions.patrol' : 'radiantCatch.fallbackFish');
       void invoke<boolean>('show_radiant_catch', {
         instanceId: instance_id,
         whale: delivery.radiantWhale === true,

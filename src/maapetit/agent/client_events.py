@@ -24,8 +24,8 @@ _COUNTERS = (
     "timeouts", "red_pauses", "duration_secs",
 )
 
-RadiantCatchMode = Literal["coastal", "inland_lake"]
-RADIANT_CATCH_MODES: tuple[RadiantCatchMode, ...] = ("coastal", "inland_lake")
+RadiantCatchMode = Literal["coastal", "inland_lake", "bug_patrol"]
+RADIANT_CATCH_MODES: tuple[RadiantCatchMode, ...] = ("coastal", "inland_lake", "bug_patrol")
 
 
 def _write_event_line(line: str) -> None:
@@ -170,7 +170,7 @@ def emit_radiant_catch(
     fish_name: str | None,
     cast_index: int | None,
 ) -> None:
-    """Notify the client that a radiant fish was caught in the given fishing mode."""
+    """Notify the client that a radiant creature was caught. Keep the v1 field names for compatibility."""
     if mode not in RADIANT_CATCH_MODES:
         raise ValueError(f"unsupported radiant-catch mode: {mode!r}")
     normalized_name = " ".join(str(fish_name or "").split())[:40] or None

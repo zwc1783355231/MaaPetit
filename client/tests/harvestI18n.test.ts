@@ -2,6 +2,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLanguage } from '@/i18n';
+import { InsectSessionCard } from '@/components/InsectSessionCard';
 import { HarvestOverviewPanel } from '@/components/HarvestOverviewPanel';
 import { HarvestReportPanel } from '@/components/HarvestReportPanel';
 import type { SelectDropdownProps } from '@/components/ui/SelectDropdown';
@@ -102,6 +103,28 @@ describe.each(['shore', 'insect'] as const)('harvest %s panels', (kind) => {
     expect(html).toMatch(/>一<.*>二<.*>日</s);
     expect(renderPanels(kind, true)).toContain(HARVEST_KIND_META[kind].emptyHint);
   });
+});
+
+it('shows the patrol metrics and species shares without guessing legacy swing counts', () => {
+  setLanguage('zh-CN');
+  const session = ledger('insect').days![DAY].sessions![0];
+  const props = { session, knownRarity: {}, profitSettings: DEFAULT_FISHING_PROFIT_SETTINGS };
+  const legacy = renderToStaticMarkup(React.createElement(InsectSessionCard, props));
+  expect(legacy).toContain('常驻统计');
+  expect(legacy).not.toContain('挥网');
+  const html = renderToStaticMarkup(React.createElement(InsectSessionCard, {
+    ...props,
+    session: {
+      ...session, mode: 'bug_patrol', app_version: '0.3.0-beta.5',
+      meta: { swings: 8, turns: 4, auto_eat: true, calibrated: true, eats: 2 },
+      species: { '虎斑蝶': 4, '亮朽木甲': 2 }, radiant_species: { '亮朽木甲': 1 },
+    },
+  }));
+  for (const label of ['摆烂捕虫', 'v0.3.0-beta.5', '捕获 6 只', '挥网 8 次', '进食 2 次',
+    '转弯 4 次', '双排六池', '焕彩', '新图鉴', '66.7%', '33.3%', '估约']) {
+    expect(html).toContain(label);
+  }
+  expect(html.indexOf('亮朽木甲')).toBeLessThan(html.indexOf('虎斑蝶'));
 });
 
 describe('HARVEST_KIND_META', () => {

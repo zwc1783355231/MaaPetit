@@ -554,6 +554,7 @@ export function HarvestReportPanel({
             kind={kind}
             meta={meta}
             sessions={sessions}
+            profitSettings={profitSettings}
             knownRarity={knownRarity}
           />
         </div>

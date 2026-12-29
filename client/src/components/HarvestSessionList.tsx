@@ -5,6 +5,8 @@ import i18n from '@/i18n';
 import { localizedCreatureName } from '@/utils/handbookCreatures';
 import { Clock, Sparkles } from 'lucide-react';
 import { formatDuration } from './FishingReportPanel';
+import { InsectSessionCard } from './InsectSessionCard';
+import type { FishingProfitSettings } from '@/utils/fishingProfit';
 import { beachSummary } from '@/utils/beachcombingStats';
 import { type FishRarity } from '@/utils/fishRarity';
 import {
@@ -35,6 +37,7 @@ export interface HarvestSessionListProps {
   kind: HarvestKind;
   meta: HarvestKindMeta;
   sessions: HarvestSessionEntry[];
+  profitSettings: FishingProfitSettings;
   knownRarity: Record<string, string>;
 }
 
@@ -43,6 +46,7 @@ export function HarvestSessionList({
   kind,
   meta,
   sessions,
+  profitSettings,
   knownRarity,
 }: HarvestSessionListProps) {
   const { t, i18n: i18nInstance } = useTranslation();
@@ -53,9 +57,20 @@ export function HarvestSessionList({
       <div className="mp-card-head">
         <h2 className="mp-card-title">{t('stats.harvest.sessions.title', { n: sessions.length })}</h2>
       </div>
-      <div className="divide-y divide-border">
+      <div className={kind === 'insect' ? 'space-y-2.5 p-3' : 'divide-y divide-border'}>
         {sessions.map((sess) => {
-          const auto = kind === 'shore' && sess.mode === 'beachcombing';
+          if (kind === 'insect') {
+            return (
+              <InsectSessionCard
+                key={sess.session_id}
+                session={sess}
+                server={server}
+                profitSettings={profitSettings}
+                knownRarity={knownRarity}
+              />
+            );
+          }
+          const auto = sess.mode === 'beachcombing';
           const hourly = auto ? beachSummary([sess], Date.now()).rate : null;
           const statusLabel =
             sess.status === 'running'

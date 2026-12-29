@@ -1,0 +1,166 @@
+{
+  "option": {
+    "BugPatrol_StraightSeconds": {
+      "type": "input",
+      "label": "$option.BugPatrol_StraightSeconds.label",
+      "description": "$option.BugPatrol_StraightSeconds.description",
+      "min_filled": 1,
+      "min_filled_msg": "$option.BugPatrol_StraightSeconds.pattern_msg",
+      "inputs": [
+        {
+          "name": "straight_seconds",
+          "label": "$option.BugPatrol_StraightSeconds.input.label",
+          "default": "35",
+          "pipeline_type": "int",
+          "verify": "^[1-9][0-9]{0,2}$",
+          "pattern_msg": "$option.BugPatrol_StraightSeconds.pattern_msg"
+        }
+      ],
+      "pipeline_override": {
+        "MaaPetit_BugPatrol": {
+          "custom_action_param": {
+            "straight_seconds": "{straight_seconds}"
+          }
+        }
+      }
+    },
+    "BugPatrol_AutoEat": {
+      "type": "switch",
+      "label": "$option.BugPatrol_AutoEat.label",
+      "description": "$option.BugPatrol_AutoEat.description",
+      "default_case": "Yes",
+      "cases": [
+        {
+          "name": "Yes",
+          "label": "$option.common.on_recommended",
+          "pipeline_override": {
+            "MaaPetit_BugPatrol": {
+              "custom_action_param": {
+                "auto_eat": true
+              }
+            }
+          }
+        },
+        {
+          "name": "No",
+          "label": "$option.common.off",
+          "pipeline_override": {
+            "MaaPetit_BugPatrol": {
+              "custom_action_param": {
+                "auto_eat": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "BugPatrol_RecordHarvest": {
+      "type": "switch",
+      "label": "$option.BugPatrol_RecordHarvest.label",
+      "description": "$option.BugPatrol_RecordHarvest.description",
+      "default_case": "Yes",
+      "cases": [
+        {
+          "name": "Yes",
+          "label": "$option.common.on_recommended",
+          "pipeline_override": {
+            "MaaPetit_BugPatrol": {
+              "custom_action_param": {
+                "record_harvest": true
+              }
+            }
+          }
+        },
+        {
+          "name": "No",
+          "label": "$option.common.off",
+          "pipeline_override": {
+            "MaaPetit_BugPatrol": {
+              "custom_action_param": {
+                "record_harvest": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "BugPatrol_AutoRadiantScreenshot": {
+      "type": "switch",
+      "advanced": true,
+      "label": "$option.BugPatrol_AutoRadiantScreenshot.label",
+      "description": "$option.BugPatrol_AutoRadiantScreenshot.description",
+      "default_case": "No",
+      "cases": [
+        {
+          "name": "Yes",
+          "label": "$option.common.on",
+          "option": [
+            "BugPatrol_RadiantScreenshotDir"
+          ],
+          "pipeline_override": {
+            "MaaPetit_BugPatrol": {
+              "custom_action_param": {
+                "auto_radiant_screenshot": true
+              }
+            }
+          }
+        },
+        {
+          "name": "No",
+          "label": "$option.common.off",
+          "pipeline_override": {
+            "MaaPetit_BugPatrol": {
+              "custom_action_param": {
+                "auto_radiant_screenshot": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "BugPatrol_RadiantScreenshotDir": {
+      "type": "input",
+      "label": "$option.BugPatrol_RadiantScreenshotDir.label",
+      "description": "$option.BugPatrol_RadiantScreenshotDir.description",
+      "inputs": [
+        {
+          "name": "directory",
+          "default": "",
+          "placeholder": "screenshots/insect",
+          "input_type": "directory",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "MaaPetit_BugPatrol": {
+          "custom_action_param": {
+            "radiant_screenshot_dir": "{directory}"
+          }
+        }
+      }
+    }
+  },
+  "task": [
+    {
+      "name": "bug_patrol",
+      "label": "$task.bug_patrol.label",
+      "description": "$task.bug_patrol.description",
+      "group": [
+        "periodic"
+      ],
+      "default_check": false,
+      "entry": "MaaPetit_BugPatrol",
+      "controller": [
+        "petit_windows",
+        "petit_linux_gamescope",
+        "petit_linux_portal"
+      ],
+      "option": [
+        "BugPatrol_StraightSeconds",
+        "BugPatrol_AutoEat",
+        "BugPatrol_RecordHarvest",
+        "BugPatrol_AutoRadiantScreenshot"
+      ]
+    }
+  ]
+}

@@ -1036,7 +1036,7 @@ def _save_radiant_screenshot(
         path = directory / f"{stamp}-{uuid4().hex[:8]}.png"
         save_image(path, frame, full_frame=mask_uid)
     except Exception as exc:
-        runtime.log(f"焕彩截图保存失败，继续钓鱼（{type(exc).__name__}）。")
+        runtime.log(f"焕彩截图保存失败，继续任务（{type(exc).__name__}）。")
     else:
         runtime.log(f"已保存焕彩截图：{path.name}")
 

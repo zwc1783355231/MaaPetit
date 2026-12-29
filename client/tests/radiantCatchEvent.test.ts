@@ -47,8 +47,14 @@ describe('radiant catch event service', () => {
 
     backendHandler(event);
     backendHandler(inland);
+    const insect = {
+      ...event, event_id: 'bug-1',
+      data: { ...event.data, mode: 'bug_patrol', fish_name: '亮朽木甲' },
+    };
+    backendHandler(insect);
 
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener).toHaveBeenCalledTimes(3);
+    expect(listener).toHaveBeenNthCalledWith(3, insect);
     expect(listener).toHaveBeenNthCalledWith(1, event);
     expect(listener).toHaveBeenNthCalledWith(2, inland);
   });

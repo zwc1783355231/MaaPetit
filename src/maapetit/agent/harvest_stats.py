@@ -995,7 +995,7 @@ class HarvestSessionTracker(SessionProgress):
 
     @property
     def has_progress(self) -> bool:
-        return super().has_progress or self.mode == "beachcombing"
+        return super().has_progress or self.mode in ("beachcombing", "bug_patrol")
 
     def flush(
         self,

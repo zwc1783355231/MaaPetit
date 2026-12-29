@@ -7,7 +7,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function parseRadiantCatchEvent(raw: unknown): RadiantCatchAgentEvent | null {
   if (!isRecord(raw) || !isRecord(raw.data)) return null;
   const mode = raw.data.mode;
-  if (mode !== 'coastal' && mode !== 'inland_lake') return null;
+  if (mode !== 'coastal' && mode !== 'inland_lake' && mode !== 'bug_patrol') return null;
   if (
     raw.v !== 1 ||
     raw.kind !== 'fishing.radiant_catch' ||

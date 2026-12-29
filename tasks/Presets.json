@@ -45,6 +45,18 @@
       ]
     },
     {
+      "name": "BugPatrol",
+      "label": "$task.bug_patrol.label",
+      "description": "$task.bug_patrol.description",
+      "icon": "Compass",
+      "task": [
+        {
+          "name": "bug_patrol",
+          "enabled": true
+        }
+      ]
+    },
+    {
       "name": "Beachcombing",
       "label": "$preset.Beachcombing.label",
       "description": "$preset.Beachcombing.description",

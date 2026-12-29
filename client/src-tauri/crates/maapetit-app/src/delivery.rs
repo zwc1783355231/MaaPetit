@@ -266,7 +266,7 @@ impl Catches {
         let mode = event.data.mode.as_str();
         if !external_notifications(&event.instance_id)
             || event.kind != "fishing.radiant_catch"
-            || !matches!(mode, "coastal" | "inland_lake")
+            || !matches!(mode, "coastal" | "inland_lake" | "bug_patrol")
         {
             return None;
         }
@@ -301,10 +301,17 @@ impl Catches {
             ),
             _ => ("焕彩鱼获", "焕彩鱼", "海岸巡逻", "鱼塘自动钓鱼"),
         };
-        let place = if mode == "inland_lake" {
-            pond_place
-        } else {
-            coastal_place
+        let (title, fallback, place) = match mode {
+            "bug_patrol" => match settings["language"].as_str() {
+                Some("en-US") => ("Radiant Catch", "Radiant insect", "Lazy Bug Patrol"),
+                Some("zh-TW") => ("煥彩捕蟲", "煥彩昆蟲", "擺爛捕蟲"),
+                Some("ja-JP") => ("輝く虫", "輝く虫", "おまかせ虫捕り"),
+                Some("ko-KR") => ("빛나는 곤충", "빛나는 곤충", "자동 곤충 채집"),
+                Some("vi-VN") => ("Côn trùng Rực Rỡ", "Côn trùng Rực Rỡ", "Tự động bắt côn trùng"),
+                _ => ("焕彩捕虫", "焕彩昆虫", "摆烂捕虫"),
+            },
+            "inland_lake" => (title, fallback, pond_place),
+            _ => (title, fallback, coastal_place),
         };
         // Agent text also enters Markdown and webhook templates.
         let fish = event
@@ -413,6 +420,13 @@ mod tests {
                 cast_index: Some(3),
             },
         };
+        let mut insect = event.clone();
+        insect.data.mode = "bug_patrol".into();
+        insect.data.fish_name = Some("亮朽木甲".into());
+        assert_eq!(
+            Catches::default().message(&json!({}), insect),
+            Some(("✨ 焕彩捕虫 ✨".into(), "亮朽木甲 · 摆烂捕虫".into()))
+        );
         let mut assist = event.clone();
         assist.instance_id = maapetit_maa::EXPLORATION_INSTANCE_ID.into();
         assert!(Catches::default().message(&json!({}), assist).is_none());

@@ -52,10 +52,13 @@ class ResidentHarvestCoordinator:
         self,
         *,
         harvest_stats_on: bool,
+        only_kind: str | None = None,
         log_fn: Callable[[str], None] | None = None,
         root: Path | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        self._only_kind = only_kind
+        self._patrol_meta: dict[str, Any] | None = None
         self._clock = clock
         self._log_fn = log_fn
         self._root = root
@@ -224,8 +227,12 @@ class ResidentHarvestCoordinator:
                 self._retire(tracker, stop_reason)
                 tracker = None
         if tracker is None:
+            patrol = kind == "insect" and self._patrol_meta is not None
             tracker = HarvestSessionTracker(
                 "shore" if kind == "shore" else "insect",
+                mode="bug_patrol" if patrol else "assist",
+                meta=self._patrol_meta if patrol else None,
+                clock=self._clock if patrol else None,
                 root=self._root,
                 account_key=eff_key,
             )
@@ -234,6 +241,27 @@ class ResidentHarvestCoordinator:
         else:
             self.insect_tracker = tracker
         return tracker
+
+    def begin_patrol(
+        self, runtime: _ResidentHarvestRuntime, frame: Frame, *, auto_eat: bool, calibrated: bool,
+    ) -> None:
+        # Confirm the account before the first swing, so the first catch isn't
+        # separated from the rest when the second UID sample arrives.
+        key = self.resolve_account_key(runtime, frame)
+        if not key and is_multi_account_stats_enabled(self._root):
+            key = self.resolve_account_key(runtime, runtime.capture())
+        self._patrol_meta = {"auto_eat": auto_eat, "calibrated": calibrated, "swings": 0, "turns": 0, "eats": 0}
+        tracker = self._ensure_harvest_tracker("insect", key)
+        tracker.flush(force=True)
+
+    def count_patrol(self, field: str, amount: int = 1) -> None:
+        if self._patrol_meta is None:
+            return
+        # Each day/account owns its own counters. Never copy cumulative counts
+        # to the next tracker on a 06:00 game-day rollover.
+        tracker = self._ensure_harvest_tracker("insect", None)
+        tracker.meta[field] = int(tracker.meta.get(field, 0)) + amount
+        tracker.flush()
 
     def record_assist_fishing_reel(self, *, used_background: bool) -> None:
         self.activity("fish")
@@ -339,11 +367,11 @@ class ResidentHarvestCoordinator:
 
     def _retire(
         self, tracker: _Tracker, reason: str = "", *,
-        casts: int | None = None, background: int | None = None,
+        casts: int | None = None, background: int | None = None, status: str = "completed",
     ) -> None:
         # The retry queue becomes the sole owner of a failed close. A later
         # catch must never reuse a retired tracker or its fishing counters.
-        kwargs: dict[str, Any] = {"status": "completed", "stop_reason": reason}
+        kwargs: dict[str, Any] = {"status": status, "stop_reason": reason}
         if isinstance(tracker, FishingSessionTracker):
             kwargs.update(
                 casts=self.session_reels if casts is None else casts,
@@ -419,7 +447,7 @@ class ResidentHarvestCoordinator:
             return
         if self._scene == obs.kind and obs.kind != "fish":
             self.activity(obs.kind)
-        tag = "【焕彩】" if obs.is_radiant else ("【新图鉴】" if obs.is_new else "")
+        tag = ("【焕彩】" if obs.is_radiant else "") + ("【新图鉴】" if obs.is_new else "")
         self._log(f"常驻收获统计补充记录：{obs.name}{tag}。")
 
     def _apply_observation(
@@ -459,7 +487,7 @@ class ResidentHarvestCoordinator:
         if obs.origin is not None:
             obs.origin.day_key, obs.origin.session_id = owner
             obs.origin.account_key = tracker.account_key
-        tag = "【焕彩】" if obs.is_radiant else ("【新图鉴】" if obs.is_new else "")
+        tag = ("【焕彩】" if obs.is_radiant else "") + ("【新图鉴】" if obs.is_new else "")
         self._log(f"常驻收获统计记录{kind_label}：{obs.name}{tag}。")
 
     def observe_toast(
@@ -476,6 +504,8 @@ class ResidentHarvestCoordinator:
             observations = self.watcher.observe_toast(runtime, frame, now)
             timing = confirmed(started) if observations else None
             for obs in observations:
+                if self._only_kind is not None and obs.kind != self._only_kind:
+                    continue
                 self._apply_observation(runtime, obs, frame, mode="record", timing=timing)
                 acted = True
         except TaskStopped:
@@ -492,6 +522,7 @@ class ResidentHarvestCoordinator:
         *,
         dialogue_sig: Any = None,
         sig_changed: bool = True,
+        observation: CreatureCatchObservation | None = None,
     ) -> None:
         if self.watcher is None:
             return
@@ -503,8 +534,9 @@ class ResidentHarvestCoordinator:
                 now,
                 dialogue_sig=dialogue_sig,
                 sig_changed=sig_changed,
+                observation=observation,
             )
-            if event is not None:
+            if event is not None and (self._only_kind is None or event.observation.kind == self._only_kind):
                 self._apply_observation(runtime, event.observation, probe_frame, mode=event.mode, timing=confirmed(started))
         except TaskStopped:
             raise
@@ -515,7 +547,7 @@ class ResidentHarvestCoordinator:
         if self.watcher is not None:
             self.watcher.reset_dialogue_sig()
 
-    def finish_all(self) -> None:
+    def finish_all(self, *, status: str = "completed", reason: str = "") -> None:
         try:
             # Snapshot each queue length: requeued failures wait for another
             # opportunity and cannot starve later work or spin during shutdown.
@@ -526,7 +558,7 @@ class ResidentHarvestCoordinator:
                 if tracker is None:
                     continue
                 try:
-                    self._retire(tracker)
+                    self._retire(tracker, reason, status=status)
                 except TaskStopped:
                     raise
                 except Exception:

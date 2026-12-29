@@ -1,4 +1,4 @@
-export type RadiantCatchMode = 'coastal' | 'inland_lake';
+export type RadiantCatchMode = 'coastal' | 'inland_lake' | 'bug_patrol';
 
 export interface RadiantCatchAgentEvent {
   v: 1;

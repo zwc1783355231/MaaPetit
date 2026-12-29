@@ -32,6 +32,7 @@ export interface HarvestSessionEntry {
   revision?: number;
   kind: HarvestKind | string;
   mode?: string;
+  app_version?: string;
   started_at: string;
   updated_at?: string | null;
   ended_at?: string | null;

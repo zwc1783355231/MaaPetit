@@ -171,6 +171,7 @@
     "tasks/Routine.json",
     "tasks/Fishing.json",
     "tasks/PondRoute.json",
+    "tasks/BugPatrol.json",
     "tasks/Beachcombing.json",
     "tasks/GlenSell.json",
     "tasks/ShopItemScan.json",

@@ -185,6 +185,12 @@ const ORDINARY: &[BuiltinTask] = &[
         en: "Auto Tree Chopping",
     },
     BuiltinTask {
+        key: "bug_patrol",
+        entry: "MaaPetit_BugPatrol",
+        zh: "摆烂捕虫",
+        en: "Lazy Bug Patrol",
+    },
+    BuiltinTask {
         key: "beachcombing",
         entry: "MaaPetit_Beachcombing",
         zh: "海岸巡逻自动赶海",

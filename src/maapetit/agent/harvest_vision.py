@@ -67,7 +67,7 @@ _TOAST_SIG_MIN_BRIGHT_PX = 12
 _TOAST_SIG_MAX_XOR_RATIO = 0.10
 
 _LEADING_PREFIX_RE = re.compile(
-    r"^(?:恭喜)?(?:获得了?|钓到了?|钓上了?|抓到了?|捕到了?|捉到了?|夹到了?|捕获了?|捡到了?|拾到了?|[+＋]\s*\d+)\s*"
+    r"^(?:恭喜)?(?:获得了?|钓到了?|钓上了?|抓到了?|网到了?|捕到了?|捉到了?|夹到了?|捕获了?|捡到了?|拾到了?|[+＋]\s*\d+)\s*"
 )
 _TRAILING_QTY_RE = re.compile(r"\s*(?:[xX×*＋+]\s*\d+|\d+\s*[条尾个只份])+$")
 _RADIANT_SUFFIX_RE = re.compile(r"(?:的?焕彩个体|[（(\[【·•\s]+焕彩[）)\]】]?|的?焕彩$).*$")
@@ -78,8 +78,8 @@ _CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 _SENTENCE_END_RE = re.compile(r"[。！？!][\"'”’」』】》）)]*$")
 
 _CREATURE_CATCH_CUE_RE = re.compile(
-    r"(?:第一次(?:钓到|钓上|抓到|捕到|捉到|夹到|拾到|捡到|发现|找到|获得|捕获)了?|"
-    r"钓到了|钓上了|抓到了|捕到了|捉到了|夹到了|捕获了|竟然是少见的|是少见的|上钩了|……是)"
+    r"(?:第一次(?:钓到|钓上|抓到|网到|捕到|捉到|夹到|拾到|捡到|发现|找到|获得|捕获)了?|"
+    r"钓到了|钓上了|抓到了|网到了|捕到了|捉到了|夹到了|捕获了|竟然是少见的|是少见的|上钩了|……是)"
 )
 _NEW_CATCH_CUE_RE = re.compile(r"(?:第一次|首次|初次|新图鉴)")
 _ENGLISH_CATCH_CUE_RE = re.compile(
@@ -400,6 +400,32 @@ def extract_creature_dialogue_info(texts: Iterable[str]) -> CreatureCatchObserva
     )
 
 
+def read_creature_dialogue(runtime: _HarvestOcrRuntime, frame: Frame) -> CreatureCatchObservation | None:
+    """Recognize a settled catch page independently of ledger deduplication."""
+    ref_roi = scale_bottom_anchored_roi(
+        DIALOGUE_TEXT_ROI,
+        runtime.capture_vertical_scale,
+        pad_y=4,
+    )
+    h_scale = runtime_horizontal_scale(runtime)
+    if h_scale < 0.999:
+        # Centred cream bubble: squeeze towards the centre and pin the anchor so
+        # `Runtime.ocr` searches exactly the mapped panel instead of a wider union.
+        roi = panel_roi(ref_roi, h_scale)
+        anchor = "world"
+    else:
+        roi = ref_roi
+        anchor = "auto"
+    hits = ocr_roi(runtime.ocr, roi=roi, frame=frame, anchor=anchor)
+    texts = filter_catch_ocr_hits(
+        hits,
+        roi=roi,
+        min_score=DIALOGUE_CATCH_MIN_OCR_SCORE,
+        single_line=False,
+    )
+    return extract_creature_dialogue_info(texts)
+
+
 def _compute_toast_text_mask(
     frame: Frame,
     *,
@@ -632,6 +658,7 @@ class ResidentHarvestWatcher:
         *,
         dialogue_sig: Any = None,
         sig_changed: bool = True,
+        observation: CreatureCatchObservation | None = None,
     ) -> DialogueHarvestEvent | None:
         """Inspect a settled cream dialogue bubble for radiant (`焕彩`) or first-time catch info.
 
@@ -643,28 +670,7 @@ class ResidentHarvestWatcher:
         if dialogue_sig is not None and not sig_changed and self._last_dialogue_sig is not None:
             return None
 
-        ref_roi = scale_bottom_anchored_roi(
-            DIALOGUE_TEXT_ROI,
-            runtime.capture_vertical_scale,
-            pad_y=4,
-        )
-        h_scale = runtime_horizontal_scale(runtime)
-        if h_scale < 0.999:
-            # Centred cream bubble: squeeze towards the centre and pin the anchor so
-            # `Runtime.ocr` searches exactly the mapped panel instead of a wider union.
-            roi = panel_roi(ref_roi, h_scale)
-            anchor = "world"
-        else:
-            roi = ref_roi
-            anchor = "auto"
-        hits = ocr_roi(runtime.ocr, roi=roi, frame=frame, anchor=anchor)
-        texts = filter_catch_ocr_hits(
-            hits,
-            roi=roi,
-            min_score=DIALOGUE_CATCH_MIN_OCR_SCORE,
-            single_line=False,
-        )
-        obs = extract_creature_dialogue_info(texts)
+        obs = observation if observation is not None else read_creature_dialogue(runtime, frame)
         if dialogue_sig is not None:
             self._last_dialogue_sig = dialogue_sig
         if obs is None:
